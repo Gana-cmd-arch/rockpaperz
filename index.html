@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROCKPAPERZ</title>
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✊</text></svg>">
+<meta name="description" content="RockPaperz Arena — rock paper scissors stadium battle. Pick your style, beat the arena.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#fff;min-height:100vh;overflow-x:hidden;background:#0b1020}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 24px;text-align:center;position:relative;z-index:2}
+h1{margin:6px 0 2px;font-size:2.6rem;font-weight:900;letter-spacing:3px;color:#ffd54a;text-shadow:0 3px 14px rgba(0,0,0,.6)}
+.sub{opacity:.9;margin:0 0 16px}
+h2{font-size:1rem;letter-spacing:2px;text-transform:uppercase;opacity:.9;margin:18px 0 10px}
+/* character cards */
+.chars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 14px}
+.char{border:2px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 2px;cursor:pointer;color:#fff;text-align:center;transition:transform .12s,border-color .12s}
+.char:active{transform:scale(.97)}
+.char.on{border-color:#ffd54a;box-shadow:0 0 0 3px rgba(255,213,74,.35),0 12px 26px rgba(0,0,0,.4)}
+.char .trio{font-size:1.35rem;letter-spacing:2px}
+.char .name{font-weight:900;margin-top:6px;font-size:.85rem}
+.char .desc{font-size:.8rem;opacity:.85}
+.c-classic{background:linear-gradient(160deg,#334155,#1e293b)}
+.c-neon{background:linear-gradient(160deg,#3b0764,#0f172a)}
+.c-neon .trio{filter:drop-shadow(0 0 8px #e879f9)}
+.c-royal{background:linear-gradient(160deg,#713f12,#292524)}
+.c-royal .trio{filter:sepia(1) saturate(3) hue-rotate(-15deg) drop-shadow(0 0 8px gold)}
+.c-frost{background:linear-gradient(160deg,#0c4a6e,#082f49)}
+.c-frost .trio{filter:hue-rotate(160deg) saturate(1.6) drop-shadow(0 0 8px #38bdf8)}
+/* difficulty */
+.modes{display:flex;gap:8px;justify-content:center}
+.mode{flex:1;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:14px;padding:12px 4px;font-weight:900;cursor:pointer;font-size:1rem}
+.mode.on{background:#ffd54a;color:#1c1917;border-color:#ffd54a}
+.bigbtn{margin-top:22px;border:0;border-radius:999px;padding:17px 44px;font-size:1.25rem;font-weight:900;cursor:pointer;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;box-shadow:0 8px 0 #14532d,0 18px 30px rgba(0,0,0,.45)}
+.bigbtn:active{transform:translateY(5px);box-shadow:0 3px 0 #14532d}
+/* stadium */
+#game{display:none}
+#start{min-height:calc(100vh - 40px);display:flex;flex-direction:column;justify-content:center;align-items:center}
+#start .chars,#start .modes{width:100%}
+.picklabel{font-size:.85rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;opacity:.85;margin-top:14px}
+.stadium{position:relative;border-radius:24px;overflow:hidden;box-shadow:0 24px 50px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15)}
+.stands{height:118px;background:
+ radial-gradient(circle at 12% 30%,#fbbf24 2.2px,transparent 3px),radial-gradient(circle at 28% 62%,#f87171 2.2px,transparent 3px),
+ radial-gradient(circle at 44% 26%,#60a5fa 2.2px,transparent 3px),radial-gradient(circle at 61% 58%,#34d399 2.2px,transparent 3px),
+ radial-gradient(circle at 76% 30%,#e879f9 2.2px,transparent 3px),radial-gradient(circle at 90% 64%,#facc15 2.2px,transparent 3px),
+ linear-gradient(180deg,#1e3a5f,#16283f);
+ background-size:64px 44px,72px 50px,58px 42px,68px 48px,62px 44px,70px 52px,100% 100%}
+.flood{position:absolute;top:8px;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,220,.95),rgba(255,255,220,0) 65%);pointer-events:none}
+.flood.l{left:6px}.flood.r{right:6px}
+.field{background:repeating-linear-gradient(90deg,#15803d 0 46px,#16a34a 46px 92px);padding:14px 10px 18px;position:relative}
+.field:before{content:"";position:absolute;inset:10px;border:3px solid rgba(255,255,255,.55);border-radius:18px;pointer-events:none}
+.field:after{content:"";position:absolute;left:50%;top:50%;width:120px;height:120px;border:3px solid rgba(255,255,255,.45);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+/* opponent trio */
+.trio-row{display:flex;justify-content:center;gap:16px;position:relative;z-index:3;margin-top:2px}
+.opp{width:74px;height:74px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),rgba(0,0,0,.25));border:2px solid rgba(255,255,255,.5);animation:bob 2.2s ease-in-out infinite;position:relative}
+.opp:nth-child(2){animation-delay:.35s}.opp:nth-child(3){animation-delay:.7s}
+.opp:after{content:"✨";position:absolute;top:-8px;right:-4px;font-size:1rem;animation:spark 1.4s ease-in-out infinite}
+.opp:nth-child(2):after{animation-delay:.45s}.opp:nth-child(3):after{animation-delay:.9s}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-10px) rotate(5deg)}}
+@keyframes spark{0%,100%{opacity:.15;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.25) rotate(25deg)}}
+.opp.picked{border-color:#ffd54a;box-shadow:0 0 0 4px rgba(255,213,74,.5),0 0 28px #ffd54a;animation:none;transform:scale(1.12)}
+.opp.dim{opacity:.35;filter:grayscale(.7)}
+/* clash zone */
+.clash{height:150px;position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:26px}
+.fighter{font-size:4.6rem;line-height:1;min-width:92px;filter:drop-shadow(0 12px 10px rgba(0,0,0,.45))}
+.vs{font-weight:900;font-size:1.3rem;color:#ffd54a;text-shadow:0 2px 8px #000}
+#result{position:relative;z-index:3;min-height:48px;margin:2px 12px 0;border-radius:14px;padding:11px;font-weight:900;font-size:1.15rem;background:rgba(0,0,0,.35)}
+#result.win{background:rgba(22,163,74,.92)}#result.lose{background:rgba(185,28,28,.92)}#result.draw{background:rgba(71,85,105,.92)}
+.hud{display:flex;gap:8px;justify-content:center;margin:12px 0 0;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 13px;font-weight:800;font-size:.9rem}
+/* player buttons: each its own colour */
+#instruction{margin-top:14px;background:#ffd54a;color:#1c1917;font-weight:900;border-radius:14px;padding:12px 10px;font-size:1.05rem;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+#instruction.pulse{animation:pulse .5s ease}
+@keyframes pulse{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+.choices{display:flex;gap:10px;margin-top:10px}
+.choice{flex:1;border:0;border-radius:20px;padding:14px 4px 12px;font-weight:900;font-size:1rem;cursor:pointer;color:#fff;transition:transform .08s}
+.choice .e{display:block;font-size:2.4rem;margin-bottom:2px}
+.choice:active{transform:translateY(4px) scale(.98)}
+.choice:disabled{opacity:.55}
+.b-rock{background:linear-gradient(180deg,#78716c,#44403c);box-shadow:0 7px 0 #292524}
+.b-paper{background:linear-gradient(180deg,#f8fafc,#cbd5e1);color:#1e3a5f;box-shadow:0 7px 0 #94a3b8}
+.b-scissors{background:linear-gradient(180deg,#f87171,#b91c1c);box-shadow:0 7px 0 #7f1d1d}
+.row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:11px 18px;font-weight:800;cursor:pointer;background:#2f80ed;color:#fff}
+.btn.ghost{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22)}
+.flyer{position:fixed;z-index:50;font-size:4.4rem;pointer-events:none;line-height:1;filter:drop-shadow(0 14px 12px rgba(0,0,0,.5))}
+#roundBanner{position:relative;z-index:4;font-weight:900;letter-spacing:3px;font-size:1.15rem;color:#ffd54a;text-shadow:0 2px 10px #000;margin-bottom:8px}
+#roundBanner.zoom{animation:zoomin .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes zoomin{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.35);opacity:1}100%{transform:scale(1)}}
+#finalOverlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,8,20,.82);text-align:center;padding:20px}
+#finalOverlay.show{display:flex}
+#finalTitle{font-size:3.4rem;font-weight:900;animation:zoomin .7s cubic-bezier(.2,1.6,.4,1)}
+#finalEmoji{font-size:4.5rem;animation:bob 1s ease-in-out infinite}
+#finalScore{font-size:1.3rem;font-weight:800;opacity:.95;margin:8px 0 18px}
+.confetti{position:fixed;z-index:60;width:9px;height:14px;pointer-events:none;border-radius:2px}
+@media(max-width:400px){.fighter{font-size:3.8rem;min-width:76px}.opp{width:64px;height:64px;font-size:2.1rem}h1{font-size:1.9rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- START PAGE -->
+  <section id="start">
+    <h1>ROCKPAPERZ</h1>
+    <p class="sub">3 rounds. Most points wins.</p>
+
+    <div class="picklabel">Choose your character</div>
+    <div class="chars" id="chars"></div>
+
+    <div class="modes" id="modes">
+      <button class="mode on" data-mode="easy">Easy</button>
+      <button class="mode" data-mode="medium">Medium</button>
+      <button class="mode" data-mode="hard">Hard</button>
+    </div>
+
+    <button class="bigbtn" id="startBtn">▶ PLAY</button>
+    <p class="tiny">✊ beats ✌️ &nbsp;•&nbsp; 🖐️ beats ✊ &nbsp;•&nbsp; ✌️ beats 🖐️</p>
+  </section>
+
+  <!-- GAME PAGE -->
+  <section id="game">
+    <div class="stadium">
+      <div class="stands"></div><div class="flood l"></div><div class="flood r"></div>
+      <div class="field">
+        <div id="roundBanner">ROUND 1 / 3</div>
+        <div class="trio-row" id="oppRow">
+          <div class="opp" data-c="rock">✊</div>
+          <div class="opp" data-c="paper">🖐️</div>
+          <div class="opp" data-c="scissors">✌️</div>
+        </div>
+        <div class="clash">
+          <div class="fighter" id="youHand"></div>
+          <div class="vs">VS</div>
+          <div class="fighter" id="oppHand"></div>
+        </div>
+        <div id="result">Choose your move below!</div>
+      </div>
+    </div>
+
+    <div class="hud">
+      <span class="chip">⭐ <span id="score">0 – 0</span></span>
+      <span class="chip">🔥 Streak <span id="streak">0</span></span>
+      <span class="chip">🪙 <span id="coins">0</span></span>
+    </div>
+
+    <div id="instruction">👇 Round 1: Choose Rock, Paper, or Scissors</div>
+    <div class="choices">
+      <button class="choice b-rock" data-c="rock"><span class="e">✊</span>ROCK</button>
+      <button class="choice b-paper" data-c="paper"><span class="e">🖐️</span>PAPER</button>
+      <button class="choice b-scissors" data-c="scissors"><span class="e">✌️</span>SCISSORS</button>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="again" hidden>▶ Rematch</button>
+      <button class="btn ghost" id="homeBtn">🏠 Start page</button>
+      <button class="btn ghost" id="soundBtn">🔊 Sound</button>
+      <button class="btn ghost" id="shareBtn">📤 Share</button>
+    </div>
+  </section>
+</div>
+
+<div id="finalOverlay">
+  <div id="finalEmoji">🥳</div>
+  <div id="finalTitle">YOU WIN!</div>
+  <div id="finalScore"></div>
+  <button class="bigbtn" id="finalAgain">▶ PLAY AGAIN</button>
+</div>
+<script>
+const EMOJI={rock:'✊',paper:'🖐️',scissors:'✌️'};
+const BEATS={rock:'scissors',paper:'rock',scissors:'paper'};
+const COUNTER={rock:'paper',paper:'scissors',scissors:'rock'};
+const $=id=>document.getElementById(id);
+
+/* character styles: filter applied to your fighter + buttons */
+const CHARS=[
+ {id:'classic',name:'Classic',desc:'Original arena style',cls:'c-classic',filter:'none'},
+ {id:'neon',name:'Neon',desc:'Purple glow fighter',cls:'c-neon',filter:'drop-shadow(0 0 14px #e879f9) saturate(1.5)'},
+ {id:'royal',name:'Royal',desc:'Golden champion',cls:'c-royal',filter:'sepia(1) saturate(3) hue-rotate(-15deg) drop-shadow(0 0 14px gold)'},
+ {id:'frost',name:'Frost',desc:'Ice-cold blue style',cls:'c-frost',filter:'hue-rotate(160deg) saturate(1.7) drop-shadow(0 0 14px #38bdf8)'}
+];
+let char=CHARS.find(c=>c.id===localStorage.getItem('rpz_char'))||CHARS[0], mode=localStorage.getItem('rpz_mode')||'easy';
+const charsEl=$('chars');
+CHARS.forEach((c,i)=>{
+  const b=document.createElement('button');
+  b.className='char '+c.cls+(c.id===char.id?' on':'');
+  b.innerHTML='<div class="trio">✊🖐️✌️</div><div class="name">'+c.name+'</div>';
+  b.onclick=()=>{char=c;localStorage.setItem('rpz_char',c.id);document.querySelectorAll('.char').forEach(x=>x.classList.remove('on'));b.classList.add('on');beep(520,.08);};
+  charsEl.appendChild(b);
+});
+document.querySelectorAll('.mode').forEach(b=>{
+  b.classList.toggle('on',b.dataset.mode===mode);
+  b.onclick=()=>{
+    document.querySelectorAll('.mode').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); mode=b.dataset.mode; localStorage.setItem('rpz_mode',mode); beep(440,.08);
+  };
+});
+
+let you=0,opp=0,streak=0,round=1,history=[],busy=false,sound=true;
+let coins=+(localStorage.getItem('rpz_coins')||0);
+function beep(f,d=.12,type='sine'){ if(!sound)return;
+  try{const ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+  const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);
+  o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+d);}catch(e){}
+}
+function render(){ $('roundBanner').textContent='ROUND '+Math.min(round,3)+' / 3'; $('score').textContent=you+' – '+opp; $('streak').textContent=streak; $('coins').textContent=coins;
+  localStorage.setItem('rpz_coins',coins); }
+function setInstruction(t){ const el=$('instruction'); el.textContent=t; el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
+function setResult(t,cls){ const r=$('result'); r.textContent=t; r.className=cls||''; }
+
+
+/* background music loop (generated, no file needed) */
+let musicTimer=null, beat=0;
+const BASS=[130.8,130.8,196,130.8,146.8,146.8,220,196];
+const LEAD=[523.3,659.3,784,659.3,587.3,659.3,880,784];
+function musicStep(){
+  if(!sound) return;
+  beep(BASS[beat%8],.22,'triangle');
+  if(beat%2===0) beep(LEAD[(beat/2)%8],.18,'square');
+  if(beat%4===2) beep(1200,.05,'sawtooth');
+  beat++;
+}
+function startMusic(){ if(musicTimer) return; musicStep(); musicTimer=setInterval(musicStep,300); }
+function stopMusic(){ clearInterval(musicTimer); musicTimer=null; }
+
+function oppMove(){
+  const smart = mode==='hard'?0.7 : mode==='medium'?0.4 : 0;
+  if(smart && history.length>=3 && Math.random()<smart){
+    const counts={rock:0,paper:0,scissors:0}; history.slice(-8).forEach(m=>counts[m]++);
+    return COUNTER[Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]];
+  }
+  return ['rock','paper','scissors'][Math.floor(Math.random()*3)];
+}
+
+/* --- signature move animations --- */
+function flyer(emoji,filter){ const el=document.createElement('div'); el.className='flyer';
+  el.textContent=emoji; el.style.filter=filter; document.body.appendChild(el); return el; }
+function centre(el){ const r=el.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; }
+function place(el,p){ el.style.left=(p.x-38)+'px'; el.style.top=(p.y-38)+'px'; }
+
+function animateMove(player,btn){
+  const target=centre($('youHand')); const from=centre(btn);
+  const el=flyer(EMOJI[player],char.filter);
+  let anim;
+  if(player==='rock'){
+    /* rock launches from its button in a heavy arc */
+    place(el,from);
+    anim=el.animate([
+      {transform:'translate(0,0) scale(.7) rotate(0deg)'},
+      {transform:'translate('+(target.x-from.x)*.5+'px,'+((target.y-from.y)-130)+'px) scale(1.15) rotate(-160deg)',offset:.55},
+      {transform:'translate('+(target.x-from.x)+'px,'+(target.y-from.y)+'px) scale(1) rotate(-360deg)'}
+    ],{duration:620,easing:'cubic-bezier(.3,.7,.4,1)'});
+    beep(140,.25,'triangle');
+  } else if(player==='scissors'){
+    /* scissors slice in sharp and fast from the side */
+    const start={x:innerWidth+80,y:target.y-60}; place(el,start);
+    anim=el.animate([
+      {transform:'translate(0,0) rotate(40deg) scale(1.1)'},
+      {transform:'translate('+(target.x-start.x-60)+'px,30px) rotate(-18deg) scale(1.05)',offset:.7},
+      {transform:'translate('+(target.x-start.x)+'px,'+(target.y-start.y)+'px) rotate(0deg) scale(1)'}
+    ],{duration:380,easing:'cubic-bezier(.1,.9,.2,1)'});
+    beep(1200,.12,'sawtooth');
+  } else {
+    /* paper floats from screen centre like a magic carpet */
+    const start={x:innerWidth/2,y:innerHeight/2}; place(el,start);
+    const dx=target.x-start.x, dy=target.y-start.y;
+    anim=el.animate([
+      {transform:'translate(0,0) rotateX(70deg) rotate(-8deg) scale(.8)'},
+      {transform:'translate('+dx*.35+'px,'+(dy*.4-70)+'px) rotateX(-35deg) rotate(10deg) scale(1.1)',offset:.35},
+      {transform:'translate('+dx*.7+'px,'+(dy*.75+34)+'px) rotateX(40deg) rotate(-9deg) scale(1.05)',offset:.68},
+      {transform:'translate('+dx+'px,'+dy+'px) rotateX(0deg) rotate(0deg) scale(1)'}
+    ],{duration:780,easing:'ease-in-out'});
+    beep(520,.3);
+  }
+  return anim.finished.then(()=>el.remove()).catch(()=>el.remove());
+}
+
+function confetti(){
+  const colours=['#ffd54a','#4ade80','#60a5fa','#f87171','#e879f9'];
+  for(let i=0;i<70;i++){ const c=document.createElement('div'); c.className='confetti';
+    c.style.background=colours[i%colours.length]; c.style.left=(innerWidth/2)+'px'; c.style.top='38%';
+    document.body.appendChild(c);
+    const dx=(Math.random()-.5)*innerWidth*.9, dy=innerHeight*(.35+Math.random()*.5);
+    c.animate([{transform:'translate(0,0) rotate(0)',opacity:1},
+      {transform:'translate('+dx+'px,'+dy+'px) rotate('+(Math.random()*720-360)+'deg)',opacity:0}],
+      {duration:1300+Math.random()*700,easing:'cubic-bezier(.2,.8,.4,1)'}).finished.then(()=>c.remove());
+  }
+}
+
+async function play(player,btn){
+  if(busy)return; busy=true;
+  document.querySelectorAll('.choice').forEach(b=>b.disabled=true);
+  $('youHand').textContent=''; $('oppHand').textContent='';
+  document.querySelectorAll('.opp').forEach(o=>o.classList.remove('picked','dim'));
+  setInstruction('⏳ Your move is on its way...');
+  const oppChoice=oppMove(); history.push(player);
+  await animateMove(player,btn);
+  $('youHand').textContent=EMOJI[player]; $('youHand').style.filter=char.filter;
+  /* opponent: its three fighters sparkle, then the chosen one strikes */
+  document.querySelectorAll('.opp').forEach(o=>{
+    if(o.dataset.c===oppChoice)o.classList.add('picked'); else o.classList.add('dim');
+  });
+  await new Promise(r=>setTimeout(r,320));
+  $('oppHand').textContent=EMOJI[oppChoice];
+  $('oppHand').animate([{transform:'translateY(-46px) scale(1.3)'},{transform:'translateY(0) scale(1)'}],{duration:300,easing:'ease-out'});
+
+  if(player===oppChoice){ setResult('🤝 DRAW! Once more!','draw'); setInstruction('🤝 Draw — once more. Choose again 👇'); beep(330,.15); }
+  else if(BEATS[player]===oppChoice){
+    you++; streak++; const gain=10+(streak>=3?10:0); coins+=gain;
+    setResult('🎉 You win the round! +'+gain+' coins','win'); if(navigator.vibrate)navigator.vibrate(60); beep(660,.14); setTimeout(()=>beep(880,.16),110);
+  } else { opp++; streak=0; setResult('😖 Your opponent wins the round.','lose'); if(navigator.vibrate)navigator.vibrate([40,40,40]); beep(160,.2,'triangle'); }
+  render();
+
+  const decisive = player!==oppChoice;
+  if(decisive) round++;
+  render();
+  if(round>3){
+    const won=you>opp;
+    if(won){coins+=50;render();}
+    setResult(won?'🏆 YOU WIN! +50 coins bonus!':'😝 YOU LOST!',won?'win':'lose');
+    setInstruction(won?'🥳 You are the winner!':'😝 Your opponent wins this match.'); setTimeout(()=>showFinal(won),700);
+    /* Ad hook: interstitial at this natural break (H5 adBreak / portal midroll). */
+  } else {
+    const rb=$('roundBanner'); rb.classList.remove('zoom'); void rb.offsetWidth; rb.classList.add('zoom');
+    if(decisive) setInstruction('👇 Round '+round+': Choose your next move. Points '+you+' – '+opp);
+    document.querySelectorAll('.choice').forEach(b=>b.disabled=false);
+  }
+  busy=false;
+}
+function showFinal(won){
+  $('finalEmoji').textContent=won?'🥳✨🎉':'😝🤣😜';
+  $('finalTitle').textContent=won?'YOU WIN!':'YOU LOST!';
+  $('finalTitle').style.color=won?'#4ade80':'#f87171';
+  $('finalScore').textContent='Points  '+you+' – '+opp+(won?'   •   +50 coins bonus!':'   •   Better luck next time!');
+  $('finalOverlay').classList.add('show');
+  if(won){confetti();setTimeout(confetti,450);beep(660,.15);setTimeout(()=>beep(880,.15),150);setTimeout(()=>beep(1100,.25),300);}
+  else{beep(300,.2,'triangle');setTimeout(()=>beep(220,.25,'triangle'),180);}
+}
+$('finalAgain').onclick=()=>{$('finalOverlay').classList.remove('show');resetMatch();};
+document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>play(b.dataset.c,b));
+
+function resetMatch(){ you=0;opp=0;streak=0;round=1;history=[];$('finalOverlay').classList.remove('show');
+  $('youHand').textContent='';$('oppHand').textContent='';$('again').hidden=true;
+  document.querySelectorAll('.opp').forEach(o=>o.classList.remove('picked','dim'));
+  document.querySelectorAll('.choice').forEach(b=>b.disabled=false);
+  setResult('Choose your move below!',''); setInstruction('👇 Round 1: Choose Rock, Paper, or Scissors'); render(); }
+$('startBtn').onclick=()=>{ $('start').style.display='none'; $('game').style.display='block'; resetMatch(); beep(660,.12); startMusic(); };
+$('homeBtn').onclick=()=>{ $('game').style.display='none'; $('start').style.display='flex'; stopMusic(); };
+$('again').onclick=resetMatch;
+$('soundBtn').onclick=e=>{ sound=!sound; e.target.textContent=sound?'🔊 Sound':'🔇 Muted'; if(sound)startMusic(); else stopMusic(); };
+$('shareBtn').onclick=async()=>{
+  const text='I scored '+you+'–'+opp+' in RockPaperz Arena 🪨📄✂️ Can you beat me?';
+  if(navigator.share){try{await navigator.share({title:'RockPaperz Arena',text,url:location.href});}catch(e){}}
+  else{try{await navigator.clipboard.writeText(text+' '+location.href);setResult('📋 Score copied!','draw');}catch(e){}}
+};
+document.addEventListener('keydown',e=>{
+  if($('game').style.display!=='block'||busy)return;
+  const map={r:'rock',p:'paper',s:'scissors'};
+  const c=map[e.key.toLowerCase()];
+  if(c) play(c,document.querySelector('.choice[data-c="'+c+'"]'));
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) stopMusic();
+  else if(sound && $('game').style.display==='block') startMusic();
+});
+render();
+</script>
+</body>
+</html>
